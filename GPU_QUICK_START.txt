@@ -59,8 +59,33 @@ FUZZ3_SEEDS=200 FUZZ3_MAX_CHAIN_DEPTH=2 HARNESS_TIMEOUT_SEC=30 HARNESS_MAX_TIMEO
 ./SUT/fuzz-library-worker.sh \
   /tmp/cutlass-cpu-seeds /tmp/cutlass-cpu-out /tmp/cutlass-cpu-crashes \
   1000 cutlass-cpu cutlass all cutlass_generator_diverse
+
 ```
-TODO
+>> [05:41:23] (Fuzz3) Fuzzing seed: /tmp/cutlass-cpu-out/fuzz3_1796301572039166334 996
+>> (Fuzz3) Mutator library_worker_mutator OK.
+>>> ORACLE IS USED!!! <function _KS_plain at 0x7f49a4efcaf0>
+/users/kevenmen/Fuzz3/Fuzz3/oracles.py:447: UserWarning: p-value capped: true value larger than 0.25. Consider specifying `method` (e.g. `method=stats.PermutationMethod()`.)
+  result = anderson_ksamp([p, q])
+>>> ORACLE IS USED!!! <function _anderson_plain at 0x7f49a4efcc10>
+>>> ORACLE IS USED!!! <function _wilcoxon at 0x7f49a4efc8b0>
+>> [05:41:24] (Fuzz3) Writing to output dir fuzz3_1796301683667037658
+ 
+>> [05:41:24] (Fuzz3) Fuzzing seed: /tmp/cutlass-cpu-out/fuzz3_cutlass_gemm_diverse_4.json 997
+>> (Fuzz3) Mutator library_worker_mutator OK.
+>> [05:41:26] (Fuzz3) Writing to output dir fuzz3_1796301684988464108
+ 
+>> [05:41:26] (Fuzz3) Fuzzing seed: /tmp/cutlass-cpu-out/fuzz3_1796301277472448083_interesting 998
+>> (Fuzz3) Mutator library_worker_mutator OK.
+>>> ORACLE IS USED!!! <function _KS_plain at 0x7f49a4efcaf0>
+/users/kevenmen/Fuzz3/Fuzz3/oracles.py:447: UserWarning: p-value capped: true value larger than 0.25. Consider specifying `method` (e.g. `method=stats.PermutationMethod()`.)
+  result = anderson_ksamp([p, q])
+>>> ORACLE IS USED!!! <function _anderson_plain at 0x7f49a4efcc10>
+>>> ORACLE IS USED!!! <function _wilcoxon at 0x7f49a4efc8b0>
+>> [05:41:27] (Fuzz3) Writing to output dir fuzz3_1796301686133310746
+ 
+>> [05:41:27] (Fuzz3) Fuzzing seed: /tmp/cutlass-cpu-out/fuzz3_cutlass_gemm_chain_79.json 999
+>> (Fuzz3) Mutator library_worker_mutator OK.
+>> [05:41:28] (Fuzz3) Writing to output dir fuzz3_1796301687344146192
 ```
 
 FUZZ3_SEEDS=200 FUZZ3_MAX_CHAIN_DEPTH=2 HARNESS_TIMEOUT_SEC=30 HARNESS_MAX_TIMEOUT_SEC=30 \
@@ -127,10 +152,16 @@ EXEC mode:
 When building harness, add: -DFUZZ3_PERSISTENT. When running:
 
 ```
+EXEC_MODE=persistent  FUZZ3_SEEDS=200 FUZZ3_MAX_CHAIN_DEPTH=2 HARNESS_TIMEOUT_SEC=30 HARNESS_MAX_TIMEOUT_SEC=30 \
+./SUT/fuzz-library-worker.sh \
+  /tmp/cutlass-cpu-seeds /tmp/cutlass-cpu-out /tmp/cutlass-cpu-crashes \
+  1000 cutlass-cpu cutlass all cutlass_generator_diverse
+
 EXEC_MODE=persistent FUZZ3_SEEDS=200 FUZZ3_MAX_CHAIN_DEPTH=2 HARNESS_TIMEOUT_SEC=30 HARNESS_MAX_TIMEOUT_SEC=30 \
   ./SUT/fuzz-library-worker.sh /tmp/thrust-seeds /tmp/thrust-out /tmp/thrust-crashes \
   1000 thrust-cpu thrust all
 ```
+
 
 This works!
 ```
@@ -184,6 +215,9 @@ statistical ('{"data":[0.0,1.0],"dtype":"f32","shape":[2],"type":"vector"}', '{"
 >> [09:17:44] (Fuzz3) Writing to output dir fuzz3_1795709863099398314_deadend
 ```
 
+
+
+
 Long run:
 ```
 nohup env EXEC_MODE=persistent FUZZ3_SEEDS=200 FUZZ3_MAX_CHAIN_DEPTH=2 \
@@ -194,7 +228,7 @@ nohup env EXEC_MODE=persistent FUZZ3_SEEDS=200 FUZZ3_MAX_CHAIN_DEPTH=2 \
   > out.log 2>&1 &
 ```
 
-And:
+and:
 ```
 nohup env EXEC_MODE=persistent FUZZ3_SEEDS=200 FUZZ3_MAX_CHAIN_DEPTH=2 HARNESS_TIMEOUT_SEC=30 HARNESS_MAX_TIMEOUT_SEC=30 \
 ./SUT/fuzz-library-worker.sh \
@@ -203,8 +237,14 @@ nohup env EXEC_MODE=persistent FUZZ3_SEEDS=200 FUZZ3_MAX_CHAIN_DEPTH=2 HARNESS_T
   > out.log 2>&1 &
 ```
 
-
-
+and
+```
+nohup env EXEC_MODE=persistent FUZZ3_SEEDS=200 FUZZ3_MAX_CHAIN_DEPTH=2 HARNESS_TIMEOUT_SEC=30 HARNESS_MAX_TIMEOUT_SEC=30 \
+./SUT/fuzz-library-worker.sh \
+  /tmp/cutlass-cpu-seeds /tmp/cutlass-cpu-out /tmp/cutlass-cpu-crashes \
+  1000000 cutlass-cpu cutlass all cutlass_generator_diverse \
+  > out.log 2>&1 &
+```
 
 
 
