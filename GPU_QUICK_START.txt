@@ -204,6 +204,22 @@ nohup env EXEC_MODE=persistent FUZZ3_SEEDS=200 FUZZ3_MAX_CHAIN_DEPTH=2 HARNESS_T
 ```
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 GPU setup
 =========
 
@@ -215,9 +231,22 @@ chmod +x *.sh library_worker/*.sh library_worker/drivers/*/*.sh SUT/*.sh
 ./install.sh
 source .venv/bin/activate
 
+./install-docker-cloudlab.sh
+
+# Sort the nvidia drivers:
+nvidia-smi
+
+lspci -nn -d 10de:
+sudo apt install ubuntu-drivers-common
+sudo ubuntu-drivers list --gpgpu
+
+#Then based on the GPU, you will need the drivers, e.g.
+sudo apt update
+sudo apt install nvidia-driver-470-server nvidia-utils-470-server
+
+# Only the install:
 ./install-gpu-cloudlab.sh
 
-nvidia-smi
 docker run --rm --gpus all nvidia/cuda:12.4.1-base-ubuntu22.04 nvidia-smi
 
 CUDA/driver notes
