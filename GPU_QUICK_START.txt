@@ -58,7 +58,7 @@ Result:
 FUZZ3_SEEDS=200 FUZZ3_MAX_CHAIN_DEPTH=2 HARNESS_TIMEOUT_SEC=30 HARNESS_MAX_TIMEOUT_SEC=30 \
 ./SUT/fuzz-library-worker.sh \
   /tmp/cutlass-cpu-seeds /tmp/cutlass-cpu-out /tmp/cutlass-cpu-crashes \
-  1000 cutlass-cpu cutlass all ""
+  1000 cutlass-cpu cutlass all cutlass_generator_diverse
 ```
 TODO
 ```
