@@ -267,7 +267,7 @@ def _align_distributions(before: str, after: str):
     return None, None
 
 # Helper function
-def _statistical_oracle(seed, results_map: dict[str, tuple[str, str]], func, _align_dist_func):
+def _statistical_oracle(seed, results_map: dict[str, tuple[str, str]], func, _align_dist_func, require_equal_length=True):
     if "statistical_observer" in results_map:
         data = results_map["statistical_observer"]
     elif "statistical_sliding_window_observer" in results_map:
@@ -307,8 +307,12 @@ def _statistical_oracle(seed, results_map: dict[str, tuple[str, str]], func, _al
     # Hopefully, here we are already with the data we need!
     ind_p = isinstance(p, list) and all(isinstance(x, (int, float)) for x in p)
     ind_q = isinstance(q, list) and all(isinstance(x, (int, float)) for x in q)
-    if not ind_p or not ind_q:
+    if (not ind_p) or (not ind_q):
         print(">>> FAILED (third condition)")
+        return output_before, output_after, -1, 0
+
+    if (len(p)==0) or (len(q)==0):
+        print(">>> FAILED (fourth condition)")
         return output_before, output_after, -1, 0
 
     # Make sure all are floats
@@ -320,8 +324,13 @@ def _statistical_oracle(seed, results_map: dict[str, tuple[str, str]], func, _al
         print (f">>> ORACLE IS USED!!! {func}")  # Debug print - remove later
         return output_before, output_after, stat_test_res, len(p)
     else:
-        print(">>> FAILED (last condition)")
-        return output_before, output_after, -1, len(p) 
+        if (require_equal_length):
+            print(">>> FAILED (last condition)")
+            return output_before, output_after, -1, len(p) 
+        else:
+            stat_test_res = func(p, q)
+            print (f">>> ORACLE IS USED!!! {func}")  # Debug print - remove later
+            return output_before, output_after, stat_test_res, len(p)
 #######################################################################################
         
 STATISTICAL_CONFIDENCE = float(os.environ.get("STATISTICAL_CONFIDENCE_PARAM", "0.05"))
@@ -427,7 +436,7 @@ def _KS_plain(p: list[float], q: list[float]) -> int:
     return 0 if result.pvalue >= conf else 1
 
 def KS_plain_statistical_oracle(seed, results_map: dict[str, tuple[str, str]]):
-    return _statistical_oracle(seed, results_map, _KS_plain, _align_distributions_plain)
+    return _statistical_oracle(seed, results_map, _KS_plain, _align_distributions_plain, require_equal_length=False,)
 
 
 # This is plain - GPU/ML style oracle, no states from {0,1}^n strings
@@ -444,4 +453,4 @@ def _anderson_plain(p: list[float], q: list[float]) -> int:
     return 0 if result.pvalue >= conf else 1
 
 def anderson_plain_statistical_oracle(seed, results_map: dict[str, tuple[str, str]]):
-    return _statistical_oracle(seed, results_map, _anderson_plain, _align_distributions_plain)
+    return _statistical_oracle(seed, results_map, _anderson_plain, _align_distributions_plain, require_equal_length=False,)
