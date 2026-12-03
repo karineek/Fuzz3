@@ -311,26 +311,23 @@ def _statistical_oracle(seed, results_map: dict[str, tuple[str, str]], func, _al
         print(">>> FAILED (third condition)")
         return output_before, output_after, -1, 0
 
-    if (len(p)==0) or (len(q)==0):
-        print(">>> FAILED (fourth condition)")
-        return output_before, output_after, -1, 0
-
     # Make sure all are floats
     p = [float(x) for x in p]
     q = [float(x) for x in q]
-    
-    if (len(p) == len(q)):
-        stat_test_res = func(p, q)
-        print (f">>> ORACLE IS USED!!! {func}")  # Debug print - remove later
-        return output_before, output_after, stat_test_res, len(p)
-    else:
-        if (require_equal_length):
-            print(">>> FAILED (last condition)")
-            return output_before, output_after, -1, len(p) 
-        else:
-            stat_test_res = func(p, q)
-            print (f">>> ORACLE IS USED!!! {func}")  # Debug print - remove later
-            return output_before, output_after, stat_test_res, len(p)
+
+    if (len(p)==0) or (len(q)==0):
+        print(">>> FAILED (fourth condition)")
+        return output_before, output_after, -1, 0
+            
+    if (require_equal_length) and (len(p) != len(q)):
+        print(">>> FAILED (last condition)")
+        return output_before, output_after, -1, len(p) 
+
+    # All good, apply the oracles
+    stat_test_res = func(p, q)
+    print (f">>> ORACLE IS USED!!! {func}")  # Debug print - remove later
+    return output_before, output_after, stat_test_res, len(p)
+        
 #######################################################################################
         
 STATISTICAL_CONFIDENCE = float(os.environ.get("STATISTICAL_CONFIDENCE_PARAM", "0.05"))
