@@ -242,8 +242,7 @@ sudo ubuntu-drivers list --gpgpu
 
 #Then based on the GPU, you will need the drivers, e.g.
 sudo apt update
-apt-cache policy nvidia-driver-580-server nvidia-utils-580-server
-sudo apt install nvidia-driver-580-server nvidia-utils-580-server && sudo reboot
+<THEN ASK GOOGLE HOW TODO SO. Avoid ChatGPT as it does not work with this setup and will just waste your time.>
 
 # Reboot
 sudo reboot
