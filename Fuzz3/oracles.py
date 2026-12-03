@@ -118,8 +118,13 @@ def local_majority_oracle(seed, results_map: dict[str, tuple[str, str]]):
     outputs = list(outputs)[len(outputs) - n:]
     if not outputs:
         return -2 # Something went wrong internally.
-    return 0 if all(output == outputs[0] for output in outputs) else 1
+    #return 0 if all(output == outputs[0] for output in outputs) else 1
 
+    if all(output == outputs[0] for output in outputs):
+        return 0
+
+    print(f">> (Fuzz3, oracles:local_majority_oracle) Detected differing outputs.")
+    return 1
 
 ################################################################
 # Debugging of the statistical oracles: https://colab.research.google.com/drive/1Wwwht85zu_HHAsIbhhjjIA1O55BCvLsz?usp=sharing
