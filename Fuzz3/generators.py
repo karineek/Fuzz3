@@ -401,22 +401,8 @@ def arrayfire_generator_diverse(seedsno: int, outputfolder: Path) -> int:
 
     return max(0, seedsno)
 
-_CUTLASS_DIMS = (
-    (1, 1, 1),
-    (1, 2, 3),
-    (2, 1, 3),
-    (2, 2, 2),
-    (3, 5, 7),
-    (7, 5, 3),
-    (8, 8, 8),
-    (15, 16, 17),
-    (16, 16, 16),
-    (16, 31, 8),
-    (31, 16, 33),
-    (32, 32, 32),
-    (63, 64, 65),
-    (64, 64, 64),
-)
+
+# cutlass diversification of initial seeds:
 
 _CUTLASS_MATRIX_PROFILES = (
     "zeros",
@@ -460,32 +446,49 @@ def _matrix_data(rows, cols, profile, index):
             for i in range(n)
         ]
 
-    # deterministic pseudo-random-ish profile
     return [
         float(((i * 17 + index * 13) % 21) - 10)
         for i in range(n)
     ]
 
-def _cutlass_gemm_request(m, n, k, profile_a, profile_b, index):
-    return {
-        "schema_version": 1,
-        "library": "cutlass",
-        "function": "gemm",
-        "inputs": {
-            "a": {
-                "type": "matrix",
-                "dtype": "f32",
-                "shape": [m, k],
-                "data": _matrix_data(m, k, profile_a, index),
-            },
-            "b": {
-                "type": "matrix",
-                "dtype": "f32",
-                "shape": [k, n],
-                "data": _matrix_data(k, n, profile_b, index + 1),
-            },
-        },
-    }
+
+def _diversify_cutlass_request(request, index):
+    profiles = _CUTLASS_MATRIX_PROFILES
+    counter = 0
+
+    def visit(obj):
+        nonlocal counter
+
+        if isinstance(obj, dict):
+            if (
+                obj.get("type") == "matrix"
+                and "shape" in obj
+                and "data" in obj
+                and len(obj["shape"]) == 2
+            ):
+                rows, cols = obj["shape"]
+
+                profile = profiles[
+                    (index + counter) % len(profiles)
+                ]
+
+                obj["data"] = _matrix_data(
+                    rows,
+                    cols,
+                    profile,
+                    index + counter,
+                )
+
+                counter += 1
+
+            for value in obj.values():
+                visit(value)
+
+        elif isinstance(obj, list):
+            for value in obj:
+                visit(value)
+
+    visit(request)
 
 
 def cutlass_generator_diverse(seedsno: int, outputfolder: Path) -> int:
