@@ -248,6 +248,7 @@ sudo apt install nvidia-driver-470-server nvidia-utils-470-server
 sudo reboot
 
 # Only the install:
+nvidia-smi
 ./install-gpu-cloudlab.sh
 
 docker run --rm --gpus all nvidia/cuda:12.4.1-base-ubuntu22.04 nvidia-smi
