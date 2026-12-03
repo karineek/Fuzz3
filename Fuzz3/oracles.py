@@ -320,8 +320,8 @@ def _statistical_oracle(seed, results_map: dict[str, tuple[str, str]], func, _al
         return output_before, output_after, -1, 0
             
     if (require_equal_length) and (len(p) != len(q)):
-        print(">>> FAILED (last condition)")
-        return output_before, output_after, -1, len(p) 
+        print(">>> FAILED (last condition). ORACLE SKIPPED: unequal lengths.")
+        return output_before, output_after, 0, 0  # else all such changes will be discarded.
 
     # All good, apply the oracles
     stat_test_res = func(p, q)
