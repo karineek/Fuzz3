@@ -244,6 +244,9 @@ sudo ubuntu-drivers list --gpgpu
 sudo apt update
 sudo apt install nvidia-driver-470-server nvidia-utils-470-server
 
+# Reboot
+sudo reboot
+
 # Only the install:
 ./install-gpu-cloudlab.sh
 
