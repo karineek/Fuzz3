@@ -487,50 +487,21 @@ def _cutlass_gemm_request(m, n, k, profile_a, profile_b, index):
         },
     }
 
+
 def cutlass_generator_diverse(seedsno: int, outputfolder: Path) -> int:
     outputfolder.mkdir(parents=True, exist_ok=True)
-
-    profiles = _CUTLASS_MATRIX_PROFILES
 
     for index in range(max(0, seedsno)):
         function = _CUTLASS_FUNCTIONS[index % len(_CUTLASS_FUNCTIONS)]
 
-        m, n, k = _CUTLASS_DIMS[index % len(_CUTLASS_DIMS)]
+        request = generate_program(
+            "cutlass",
+            _CUTLASS_FUNCTIONS,
+            max_chain_depth(2),
+            sequence=[function],
+        )
 
-        profile_a = profiles[index % len(profiles)]
-        profile_b = profiles[(index // len(profiles) + 1) % len(profiles)]
-
-        if function == "gemm":
-            request = _cutlass_gemm_request(
-                m, n, k,
-                profile_a,
-                profile_b,
-                index,
-            )
-
-        elif function == "gemm_accumulate":
-            request = _cutlass_gemm_accumulate_request(
-                m, n, k,
-                profile_a,
-                profile_b,
-                index,
-            )
-
-        elif function == "batched_gemm":
-            request = _cutlass_batched_gemm_request(
-                m, n, k,
-                profile_a,
-                profile_b,
-                index,
-            )
-
-        elif function == "gemm_chain":
-            request = _cutlass_gemm_chain_request(
-                m, n, k,
-                profile_a,
-                profile_b,
-                index,
-            )
+        _diversify_cutlass_request(request, index)
 
         path = outputfolder / f"fuzz3_cutlass_{function}_diverse_{index}.json"
 
@@ -545,6 +516,5 @@ def cutlass_generator_diverse(seedsno: int, outputfolder: Path) -> int:
         )
 
     return max(0, seedsno)
-
 
 # End of ChatGPT code for diversification of input seeds before start of fuzzing. #
