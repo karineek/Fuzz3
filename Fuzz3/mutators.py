@@ -784,3 +784,82 @@ def library_float_neg_inf_mutator(seed: Path) -> str | None:
         container["value"] = value
     return _dump_valid_request(request)
 
+
+
+#### Codegen (raw C++/CUDA program) mutators; see Fuzz3/codegen/README.md ####
+# Each one edits the IR embedded in the seed and re-checks every type, shape and
+# value constraint. value/special/subnormal/domain/shape mutants reuse the
+# compiled binary (only the FUZZ3-DATA block changes).
+
+def _codegen(seed: Path, kind: str) -> str | None:
+    from Fuzz3.codegen.mutate import mutate
+    try:
+        text = seed.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return None
+    return mutate(text, kind)
+
+
+def codegen_value_mutator(seed: Path) -> str | None:
+    """Re-seed, re-pattern or re-scale one input buffer."""
+    return _codegen(seed, "value")
+
+
+def codegen_special_value_mutator(seed: Path) -> str | None:
+    """Plant ±0, subnormals, min/max, eps, inf/NaN (when the domain allows) at boundary indices."""
+    return _codegen(seed, "special_value")
+
+
+def codegen_subnormal_mutator(seed: Path) -> str | None:
+    """Fill a float buffer with subnormals, or sprinkle subnormals into it."""
+    return _codegen(seed, "subnormal")
+
+
+def codegen_domain_mutator(seed: Path) -> str | None:
+    """Loosen/tighten an input's value domain (any, ordered, bounded, sorted)."""
+    return _codegen(seed, "domain")
+
+
+def codegen_weird_shape_mutator(seed: Path) -> str | None:
+    """Re-sample dimensions from primes, 2^k±1, warp/block boundaries, 1 and 0."""
+    return _codegen(seed, "weird_shape")
+
+
+def codegen_off_by_one_mutator(seed: Path) -> str | None:
+    """Move one dimension by ±1 (all shapes using it follow)."""
+    return _codegen(seed, "off_by_one")
+
+
+def codegen_attr_mutator(seed: Path) -> str | None:
+    """Flip one API hole: comparator, policy, layout, tile, conv mode, ..."""
+    return _codegen(seed, "attr")
+
+
+def codegen_insert_op_mutator(seed: Path) -> str | None:
+    """Insert a library call that consumes existing variables where types allow."""
+    return _codegen(seed, "insert_op")
+
+
+def codegen_delete_op_mutator(seed: Path) -> str | None:
+    """Delete a library call and everything that depends on it."""
+    return _codegen(seed, "delete_op")
+
+
+def codegen_dtype_mutator(seed: Path) -> str | None:
+    """Change the element type of the inputs (e.g. f32 -> f64, i32 -> u8)."""
+    return _codegen(seed, "dtype")
+
+
+def codegen_regenerate_mutator(seed: Path) -> str | None:
+    """Keep a prefix of the program and regenerate the remaining calls."""
+    return _codegen(seed, "regenerate")
+
+
+def library_codegen_mutator(seed: Path) -> str | None:
+    """Try the codegen mutators in random order until one succeeds."""
+    from Fuzz3.codegen.mutate import mutate_any
+    try:
+        text = seed.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return None
+    return mutate_any(text)

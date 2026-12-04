@@ -19,6 +19,7 @@ library_worker/
 │   └── thrust/
 ├── seeds/                  one-line JSON examples for every operation
 ├── forkserver.py           persistent request manager
+├── codegen_runner.py       compiles (cached) and runs generated programs (Fuzz3/codegen)
 ├── verify_worker.py        image smoke test
 └── tests/                  unit tests
 ```
@@ -27,6 +28,14 @@ The Dockerfile has separate `dependencies`, `driver-build`, and `worker` stages.
 Only the selected driver's `install.sh` is copied before the dependency stage is
 built. Changes to `driver.cpp`, `driver.cu`, the broker, seeds, or documentation do
 not rebuild ArrayFire or another heavy dependency.
+
+## Generated programs
+
+`codegen_runner.py` is a second entry point. It compiles and runs whole C++/CUDA
+programs generated from typed API grammars (`Fuzz3/codegen`) instead of
+dispatching JSON requests to `native_harness`. See
+[Fuzz3/codegen/README.md](../Fuzz3/codegen/README.md) and
+`SUT/fuzz-library-codegen.sh`.
 
 ## Drivers
 

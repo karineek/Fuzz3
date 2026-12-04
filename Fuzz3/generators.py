@@ -335,3 +335,31 @@ def arrayfire_generator_diverse(seedsno: int, outputfolder: Path) -> int:
         )
 
     return max(0, seedsno)
+
+
+######################## Target: GPU libraries (codegen) ########################
+# Grammar-based generation of raw C++/CUDA programs; see Fuzz3/codegen/README.md
+#   FUZZ3_LIBRARY=thrust|arrayfire|cutlass, FUZZ3_CODEGEN_OPS=all|op1,op2,...
+################################################################################
+
+def library_codegen_generator(seedsno: int, outputfolder: Path) -> int:
+    """Write `seedsno` generated programs; the first call cycles over every op."""
+    from Fuzz3.codegen import library as codegen_library
+    from Fuzz3.codegen.core import Config, enabled_ops, generate, render
+
+    outputfolder.mkdir(parents=True, exist_ok=True)
+    lib = codegen_library(os.environ.get("FUZZ3_LIBRARY", "thrust"))
+    cfg = Config.from_env()
+    names = enabled_ops(lib, cfg)
+    total = 0
+    for index in range(max(0, seedsno)):
+        first = names[index % len(names)]
+        try:
+            program = generate(lib, random, cfg, first=first)
+        except ValueError as error:
+            print(f"(Fuzz3:INFO) codegen could not start with {first}: {error}. Skip.")
+            continue
+        path = outputfolder / f"fuzz3_codegen_{lib.name}_{first}_{index}.cu"
+        path.write_text(render(program, lib), encoding="utf-8")
+        total += 1
+    return total

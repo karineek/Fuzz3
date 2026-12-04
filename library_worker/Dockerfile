@@ -60,6 +60,9 @@ WORKDIR /fuzz_workspace
 
 COPY --from=driver-build /fuzz_workspace/native_harness /fuzz_workspace/native_harness
 COPY forkserver.py /fuzz_workspace/forkserver.py
+# Compiles and runs generated programs (Fuzz3/codegen); needs the toolchain and
+# library headers of the dependencies stage, which this stage inherits.
+COPY codegen_runner.py /fuzz_workspace/codegen_runner.py
 
 ENTRYPOINT []
 CMD ["python3", "-u", "/fuzz_workspace/forkserver.py"]

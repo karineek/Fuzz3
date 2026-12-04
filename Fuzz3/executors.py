@@ -98,18 +98,23 @@ def docker_executor(
     except OSError as error:
         return input_data, 123, "", f"Docker execution error: {error}"
 
+    return _worker_result(input_data, result)
+
+
+def _worker_result(input_data, result):
+    """Map a worker's JSON response (forkserver / codegen runner) to a result."""
     stdout = result.stdout.strip()
     if result.returncode != 0 and not stdout:
         return input_data, result.returncode, "", result.stderr.strip()
     try:
-        response = json.loads(stdout)
+        response = json.loads(stdout.splitlines()[-1])
         return_code = response["return_code"]
         if not isinstance(return_code, int):
             raise TypeError("return_code must be an integer")
         output = response.get("output", "")
         if not isinstance(output, str):
             output = json.dumps(output, sort_keys=True, separators=(",", ":"))
-    except (json.JSONDecodeError, KeyError, TypeError) as error:
+    except (json.JSONDecodeError, KeyError, TypeError, IndexError) as error:
         return input_data, 123, "", f"Invalid worker response: {error}"
 
     return (
@@ -118,6 +123,89 @@ def docker_executor(
         output,
         result.stderr.strip(),
     )
+
+
+############################ Target: GPU libraries (codegen) ############################
+# Seeds are generated C++/CUDA programs (Fuzz3/codegen). The runner compiles each
+# distinct program once (cache keyed on the code without its data block) and runs it.
+CODEGEN_RUNNER = Path(__file__).resolve().parent.parent / "library_worker" / "codegen_runner.py"
+CODEGEN_REMOTE_RUNNER = "/fuzz_workspace/codegen_runner.py"
+CODEGEN_ENV = (
+    "HARNESS_TIMEOUT_SEC",
+    "FUZZ3_CODEGEN_BACKEND",
+    "FUZZ3_CODEGEN_CACHE",
+    "FUZZ3_CODEGEN_CACHE_MAX",
+    "FUZZ3_CODEGEN_COMPILE_TIMEOUT",
+    "FUZZ3_CODEGEN_CFLAGS",
+)
+_codegen_runner_installed = set()
+
+
+def _codegen_timeout(timeout):
+    run = float(os.environ.get("HARNESS_TIMEOUT_SEC", timeout))
+    compile_limit = float(os.environ.get("FUZZ3_CODEGEN_COMPILE_TIMEOUT", "900"))
+    return max(timeout, run) + compile_limit + 30
+
+
+def _run_codegen(command, seed, timeout, env=None):
+    try:
+        input_data = seed.read_bytes().decode("utf-8")
+    except (OSError, UnicodeDecodeError) as error:
+        return "", 300, "", f"Invalid seed: {error}"
+    try:
+        result = subprocess.run(
+            command,
+            input=input_data,
+            capture_output=True,
+            text=True,
+            timeout=_codegen_timeout(timeout),
+            env=env,
+        )
+    except subprocess.TimeoutExpired as error:
+        return input_data, 124, (error.stdout or "").strip(), (error.stderr or "timeout").strip()
+    except OSError as error:
+        return input_data, 123, "", f"Codegen execution error: {error}"
+    return _worker_result(input_data, result)
+
+
+def codegen_docker_executor(
+    arguments: str, seed: Path, timeout: float
+) -> tuple[str, int, str, str]:
+    """Compile and run a generated program inside DOCKER_CONTAINER, or inside the
+    container named by ``--executor-args container=NAME`` (lets --replay-executors
+    compare a GPU and a CPU container)."""
+    container = os.environ.get("DOCKER_CONTAINER", "fuzz3-worker")
+    extra = []
+    for token in shlex.split(arguments or ""):
+        if token.startswith("container="):
+            container = token.split("=", 1)[1]
+        else:
+            extra.append(token)
+    if container not in _codegen_runner_installed:
+        # Keep the container's runner in sync with this checkout (works for
+        # images built before the runner existed).
+        copied = subprocess.run(
+            ["docker", "cp", str(CODEGEN_RUNNER), f"{container}:{CODEGEN_REMOTE_RUNNER}"],
+            capture_output=True, text=True,
+        )
+        if copied.returncode != 0:
+            return "", 123, "", f"cannot install codegen runner: {copied.stderr.strip()}"
+        _codegen_runner_installed.add(container)
+    command = ["docker", "exec", "-i"]
+    for name in CODEGEN_ENV:
+        if name in os.environ:
+            command.extend(["-e", f"{name}={os.environ[name]}"])
+    command.extend([container, "python3", "-u", CODEGEN_REMOTE_RUNNER, *extra])
+    return _run_codegen(command, seed, timeout)
+
+
+def codegen_local_executor(
+    arguments: str, seed: Path, timeout: float
+) -> tuple[str, int, str, str]:
+    """Compile and run a generated program on this machine (CXX/NVCC, CUTLASS_DIR,
+    ARRAYFIRE_DIR, FUZZ3_CODEGEN_BACKEND select the toolchain)."""
+    command = [sys.executable, "-u", str(CODEGEN_RUNNER), *shlex.split(arguments or "")]
+    return _run_codegen(command, seed, timeout)
 
 # For SUT == httpcore
 def httpcore_executor(
